@@ -88,7 +88,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-actio
   <h3>星期（每天作息略有不同）</h3><div class="btns" id="days"></div>
   <label class="chk"><input type="checkbox" id="autoDay" checked> 播完一天自動換下一天</label>
   <h3>顯示</h3>
-  <label class="chk"><input type="checkbox" id="showHi" checked> 顯示設備亮點標籤</label>
+  <label class="chk"><input type="checkbox" id="showHi"> 顯示設備亮點標籤</label>
   <label class="chk"><input type="checkbox" id="showName" checked> 顯示人物名牌</label>
   <button id="share">複製這個畫面的網址</button>
   <div id="note">滑鼠拖曳旋轉、滾輪縮放、右鍵平移。畫面中的行情、程式與白板內容皆為示意，非真實資料。</div>
@@ -121,7 +121,7 @@ const SC=1.2;                            // 空間與家具放大倍率（人物
 const cm=v=>v/100*SC;
 const wx=x=>cm(x-RX/2), wz=z=>cm(z-RZ/2);
 const DAYS=['週一','週二','週三','週四','週五'];
-const S={ t:480, day:0, speed:12, playing:true, hidden:new Set(), showHi:true, showName:true, view:0, theme:'none', themeManual:false };
+const S={ t:480, day:0, speed:12, playing:true, hidden:new Set(), showHi:false, showName:true, view:0, theme:'none', themeManual:false };
 
 const canvas=document.getElementById('c');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
@@ -1407,11 +1407,19 @@ const Sound=(()=>{
   const PROG=[[53,57,60,64],[52,55,59,62],[50,53,57,60],[48,52,55,59]],BASS=[41,40,38,36],PENTA=[72,74,76,79,81,84];
   function mood(t){if(t<480||t>=1140)return {bpm:58,drums:0,hat:0,mel:0.08,vol:0.55};if(t<540)return {bpm:68,drums:0,hat:1,mel:0.14,vol:0.8};
     if(t>=720&&t<800)return {bpm:64,drums:0,hat:0,mel:0.12,vol:0.75};if(t<810)return {bpm:76,drums:1,hat:1,mel:0.16,vol:0.85};return {bpm:70,drums:0,hat:1,mel:0.14,vol:0.8};}
+  // 聖誕節：〈Jingle Bells〉副歌（1857 年作品，已是公有領域），每兩輪奏一次，中間穿插即興鈴聲
+  const JB=(()=>{const E=76,G=79,C=72,D=74,F=77;
+    const A=[[[0,E,2],[2,E,2],[4,E,4]],[[0,E,2],[2,E,2],[4,E,4]],[[0,E,2],[2,G,2],[4,C,3],[7,D,1]],[[0,E,8]],
+      [[0,F,2],[2,F,2],[4,F,3],[7,F,1]],[[0,F,2],[2,E,2],[4,E,2],[6,E,1],[7,E,1]],[[0,E,2],[2,D,2],[4,D,2],[6,E,2]],[[0,D,4],[4,G,4]]];
+    const B=[...A.slice(0,5),[[0,F,2],[2,E,2],[4,E,2],[6,E,1],[7,E,1]],[[0,G,2],[2,G,2],[4,F,2],[6,D,2]],[[0,C,8]]];
+    const m={};[...A,...B].forEach((bar,i)=>bar.forEach(([s,n,d])=>{m[i*8+s]=[n,d];}));return m;})();
+  const Cc=[48,52,55,60],Fc=[53,57,60,65],D7=[50,54,57,60],G7=[47,50,53,55];
   // 節慶配樂：換和弦、音階和樂器音色
   const MUS={
     none:{prog:PROG,bass:BASS,scale:PENTA},
     cny:{prog:[[50,54,57,62],[47,50,54,59],[43,47,50,55],[45,49,52,57]],bass:[38,35,31,33],scale:[74,76,78,81,83,86],inst:'pluck',wood:1,gong:1,melX:1.8},
-    xmas:{prog:[[48,52,55,59],[45,48,52,55],[41,45,48,52],[43,47,50,53]],bass:[36,33,29,31],scale:[72,74,76,79,81,84],inst:'glock',bells:1,melX:1.6},
+    xmas:{prog:[Cc,Cc,Cc,Cc,Fc,Cc,D7,G7,Cc,Cc,Cc,Cc,Fc,Cc,G7,Cc],bass:[36,36,36,36,41,36,38,43,36,36,36,36,41,36,43,36],scale:[72,74,76,79,81,84],
+      inst:'glock',bells:2,melX:2.2,bpmX:1.6,drums:1,walk:1,stab:1,tune:JB},
     halloween:{prog:[[45,48,52,57],[41,45,48,53],[40,44,47,52],[45,48,52,57]],bass:[33,29,28,33],scale:[69,72,74,75,76,79],inst:'theremin',melX:1.1},
     moon:{prog:[[50,57,62,64],[45,52,57,62],[47,54,59,62],[43,50,55,59]],bass:[38,33,35,31],scale:[74,76,78,81,83],inst:'flute',melX:1.4},
     thanks:{prog:[[43,47,50,55],[48,52,55,60],[50,54,57,62],[43,47,50,55]],bass:[31,36,38,31],scale:[67,69,71,74,76,79],inst:'pluck',melX:1.5},
@@ -1422,20 +1430,29 @@ const Sound=(()=>{
     else if(th.inst==='theremin')tone(f,t,1.6,{vol:v*0.85,bus:music,a:0.2,rev:0.75,vib:1.8,slide:0.97});
     else if(th.inst==='flute')tone(f,t,1.2,{type:'triangle',vol:v*0.9,bus:music,a:0.08,rev:0.7,vib:0.7});
     else tone(f,t,0.9,{vol:v,bus:music,a:0.01,rev:0.7});}
-  function schedStep(t,m){const th=MUS[S.theme]||MUS.none,s=step%32,bar=Math.floor(s/8),pos=s%8,ch=th.prog[bar],beat=60/m.bpm;
-    if(pos===0){ch.forEach((n,i)=>{tone(mtof(n),t+i*0.025,2.8,{type:'triangle',vol:0.028*m.vol,bus:music,a:0.02,rev:0.6,detune:(i%2?6:-6)});tone(mtof(n+12),t+i*0.025,1.6,{vol:0.012*m.vol,bus:music,a:0.02,rev:0.6});});}
-    if(pos===0||pos===4)tone(mtof(th.bass[bar]),t,beat*1.6,{vol:0.07*m.vol,bus:music,a:0.02});
+  function bellNote(f,t,d,v){tone(f,t,d+0.5,{vol:v*1.7,bus:music,a:0.003,rev:0.5});tone(f*2,t,0.35,{vol:v*0.45,bus:music,a:0.002,rev:0.4});tone(f*4.01,t,0.18,{vol:v*0.16,bus:music,a:0.002});tone(f/2,t,d*0.9,{type:'triangle',vol:v*0.5,bus:music,a:0.01});}
+  function schedStep(t,m,th){const nb=th.prog.length,s=step%(nb*8),bar=Math.floor(s/8),pos=s%8,ch=th.prog[bar],beat=60/m.bpm,pad=th.stab?0.6:1;
+    if(pos===0){ch.forEach((n,i)=>{tone(mtof(n),t+i*0.025,2.8,{type:'triangle',vol:0.028*m.vol*pad,bus:music,a:0.02,rev:0.6,detune:(i%2?6:-6)});tone(mtof(n+12),t+i*0.025,1.6,{vol:0.012*m.vol*pad,bus:music,a:0.02,rev:0.6});});}
+    if(th.stab&&(pos===2||pos===6))ch.forEach(n=>tone(mtof(n+12),t,0.16,{type:'triangle',vol:0.02*m.vol,bus:music,a:0.004,rev:0.3}));                                   // 鋼琴切分和弦
+    if(th.walk){if(pos%2===0)tone(mtof(th.bass[bar]+[0,7,12,7][pos/2]),t,beat*0.85,{vol:0.075*m.vol,bus:music,a:0.01});}                                               // 走路貝斯
+    else if(pos===0||pos===4)tone(mtof(th.bass[bar]),t,beat*1.6,{vol:0.07*m.vol,bus:music,a:0.02});
     if(m.drums&&(pos===0||pos===4))tone(110,t,0.28,{vol:0.13*m.vol,bus:music,slide:0.35});
     if(m.drums&&(pos===2||pos===6))noise(t,0.1,{vol:0.035*m.vol,f:1800,q:1.2,bus:music,rev:0.3});
+    if(th.drums&&m.drums&&(pos===2||pos===6))noise(t,0.07,{vol:0.045*m.vol,f:2600,q:0.8,bus:music,rev:0.25});                                                         // 拍手
     if(m.hat&&pos%2===1)noise(t+beat*0.08,0.04,{vol:0.018*m.vol,type:'highpass',f:7000,bus:music});
-    if(th.bells&&pos%2===0){noise(t,0.06,{vol:0.022*m.vol,type:'highpass',f:7600,bus:music});noise(t+beat*0.14,0.05,{vol:0.014*m.vol,type:'highpass',f:8200,bus:music});}   // 雪橇鈴
+    if(th.bells===2){noise(t,0.05,{vol:(pos%2?0.013:0.026)*m.vol,type:'highpass',f:7600,bus:music});if(pos%2===0)noise(t+beat*0.12,0.04,{vol:0.013*m.vol,type:'highpass',f:8400,bus:music});}  // 雪橇鈴（每拍搖）
+    else if(th.bells&&pos%2===0){noise(t,0.06,{vol:0.022*m.vol,type:'highpass',f:7600,bus:music});noise(t+beat*0.14,0.05,{vol:0.014*m.vol,type:'highpass',f:8200,bus:music});}
     if(th.wood&&(pos===0||pos===3||pos===6))noise(t,0.045,{vol:0.05*m.vol,f:1500,q:9,bus:music});                                                                       // 木魚
     if(th.gong&&s===0){tone(98,t,3.6,{vol:0.045*m.vol,bus:music,rev:0.6,a:0.01});tone(146.8,t,2.4,{vol:0.02*m.vol,bus:music,rev:0.6,a:0.01});}                           // 鑼
-    if(Math.random()<m.mel*(th.melX||1))melody(th,mtof(th.scale[Math.floor(Math.random()*th.scale.length)]),t,0.03*m.vol);}
+    if(th.tune&&Math.floor(step/(nb*8))%2===0){const nt=th.tune[s];if(nt)bellNote(mtof(nt[0]),t,nt[1]*beat/2,0.03*m.vol);}
+    else if(Math.random()<m.mel*(th.melX||1))melody(th,mtof(th.scale[Math.floor(Math.random()*th.scale.length)]),t,0.03*m.vol);}
+  let lastTh=null;
   function update(simT,dt,now){
     if(!ctx||!on){lastT=simT;return;}
-    const ct=ctx.currentTime,m=mood(simT);
-    while(nextStep<ct+0.25){schedStep(nextStep,m);nextStep+=60/m.bpm/2;step++;}
+    const ct=ctx.currentTime,m0=mood(simT),th=MUS[S.theme]||MUS.none;
+    if(th!==lastTh){lastTh=th;step=0;}   // 換主題時從頭開始（聖誕歌才會從第一句唱起）
+    const m={...m0,bpm:m0.bpm*(th.bpmX||1),drums:th.drums?(m0.vol>0.6?1:0):m0.drums,hat:th.drums?1:m0.hat};
+    while(nextStep<ct+0.25){schedStep(nextStep,m,th);nextStep+=60/m.bpm/2;step++;}
     // 黑膠沙沙聲
     while(nextCrackle<ct+0.25){noise(nextCrackle,0.01,{vol:0.012,type:'highpass',f:3000,bus:music});nextCrackle+=0.08+Math.random()*0.5;}
     // 依時間軸觸發的音效（只在正常往前播放時）
